@@ -1,0 +1,15 @@
+Source: vdr-plugin-extepg
+Section: video
+Priority: optional
+Maintainer: hotzenplotz5 <582112+hotzenplotz5@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), vdr-dev (>= 2.8.4), pkg-config, g++ (>= 14)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/Zabrimus/vdr-plugin-extepg
+
+Package: vdr-plugin-extepg
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, ${vdr:Depends}
+Description: VDR plugin for an external EPG server
+ Synchronizes VDR EPG data, channels and timers with an external
+ extepg server over HTTP. Requires a separately configured server.

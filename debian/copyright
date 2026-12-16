@@ -1,0 +1,17 @@
+Upstream-Name: vdr-plugin-extepg
+Source: https://github.com/Zabrimus/vdr-plugin-extepg
+Upstream-Contact: extepg@hannebauer.org
+
+The plugin is distributed under GPL-2 or later, as stated in README
+and README.de. The GPL version 2 text is available on Debian systems
+at /usr/share/common-licenses/GPL-2.
+
+Bundled Glaze 9.1.0: MIT, copyright (c) 2019 - present, Stephen Berry.
+Full license: /usr/share/doc/vdr-plugin-extepg/glaze-LICENSE
+
+Bundled Asio 1.38.2: Boost Software License 1.0; see the copyright
+notices in the respective source headers.
+Full license: /usr/share/doc/vdr-plugin-extepg/asio-LICENSE_1_0.txt
+
+A complete per-file third-party copyright audit is required before
+public distribution.

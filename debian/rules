@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+DPKG_EXPORT_BUILDFLAGS = 1
+include /usr/share/dpkg/buildflags.mk
+
+VDR_CXXFLAGS := $(shell pkg-config --variable=cxxflags vdr)
+PKG_DIR := $(CURDIR)/debian/vdr-plugin-extepg
+BUILD_ARGS = CXXFLAGS="$(VDR_CXXFLAGS) $(CPPFLAGS) $(CXXFLAGS) -fPIC -std=c++23" LDFLAGS="$(LDFLAGS)"
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	# Upstream has no po/ directory; build the shared library only.
+	dh_auto_build -- libvdr-extepg.so $(BUILD_ARGS)
+
+override_dh_auto_install:
+	$(MAKE) install-lib DESTDIR="$(PKG_DIR)" $(BUILD_ARGS)
+
+override_dh_gencontrol:
+	dh_vdrplugin_depends
+	dh_gencontrol

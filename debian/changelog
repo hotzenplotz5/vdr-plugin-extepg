@@ -1,0 +1,6 @@
+vdr-plugin-extepg (0.0.1+git20261216.5378d22-1~exp1) resolute; urgency=medium
+
+  * Experimental yaVDR packaging; no automatic plugin activation.
+  * Build against the target VDR ABI.
+
+ -- hotzenplotz5 <582112+hotzenplotz5@users.noreply.github.com>  Wed, 16 Dec 2026 16:00:00 +0100
