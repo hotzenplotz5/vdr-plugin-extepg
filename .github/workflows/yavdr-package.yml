@@ -1,0 +1,64 @@
+name: yaVDR package validation
+on:
+  push:
+    branches: ['work/extepg-0-yavdr-packaging']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: ubuntu:26.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build dependencies from target distribution and yaVDR PPA
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends software-properties-common ca-certificates
+          add-apt-repository -y ppa:seahawk1986-hotmail/vdr-2.8.4
+          apt-get update
+          apt-cache policy vdr-dev vdr
+          apt-get install -y --no-install-recommends build-essential debhelper pkg-config vdr-dev binutils
+          version=$(dpkg-query -W -f='${Version}' vdr-dev)
+          case "$version" in
+            2.8.4-*yavdr*) ;;
+            *) echo "Unexpected yaVDR vdr-dev version: $version"; exit 1 ;;
+          esac
+          pkg-config --variable=apiversion vdr
+          g++ --version
+      - name: Build source and binary as unprivileged user
+        shell: bash
+        run: |
+          set -euxo pipefail
+          useradd --create-home --shell /bin/bash pkgbuild
+          dir=/home/pkgbuild/vdr-plugin-extepg
+          mkdir -p "$dir"
+          cp -a . "$dir/"
+          chown -R pkgbuild:pkgbuild /home/pkgbuild
+          runuser -u pkgbuild -- bash -c 'cd "$1"; dpkg-buildpackage -us -uc -b' _ "$dir"
+          runuser -u pkgbuild -- bash -c 'cd "$1"; version=$(dpkg-parsechangelog -SVersion); version=${version%-*}; git -c safe.directory="$1" archive --format=tar 5378d22f334136bbd8a85bd28a78af116f8f848a | gzip -n > "../vdr-plugin-extepg_${version}.orig.tar.gz"; dpkg-buildpackage -S -us -uc -d' _ "$dir"
+      - name: Verify binary package ABI and activation safety
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd /home/pkgbuild
+          deb=$(find . -maxdepth 1 -name 'vdr-plugin-extepg_*.deb' -print -quit)
+          test -n "$deb"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          abi=$(pkg-config --variable=apiversion vdr)
+          dpkg-deb --contents "$deb" | grep -F "libvdr-extepg.so.$abi"
+          depends=$(dpkg-deb -f "$deb" Depends)
+          printf '%s\n' "$depends"
+          printf '%s\n' "$depends" | grep -F "vdr-abi-$abi"
+          if dpkg-deb --contents "$deb" | grep -q '/etc/vdr/conf.d/'; then exit 1; fi
+          dpkg-deb -e "$deb" /tmp/extepg-control
+          if grep -ER 'dh_vdrplugin_enable|vdrctl enable|/etc/vdr/conf.d/' /tmp/extepg-control; then exit 1; fi
+          dpkg-deb -x "$deb" /tmp/extepg-pkg
+          readelf -h /tmp/extepg-pkg/usr/lib/vdr/plugins/libvdr-extepg.so."$abi"
+          readelf -d /tmp/extepg-pkg/usr/lib/vdr/plugins/libvdr-extepg.so."$abi"
