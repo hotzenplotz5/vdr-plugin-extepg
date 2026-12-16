@@ -13,6 +13,10 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
+      - name: Install Git before checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -38,10 +42,15 @@ jobs:
           useradd --create-home --shell /bin/bash pkgbuild
           dir=/home/pkgbuild/vdr-plugin-extepg
           mkdir -p "$dir"
-          cp -a . "$dir/"
+          version=$(dpkg-parsechangelog -SVersion)
+          upstream_version=${version%-*}
+          orig="/home/pkgbuild/vdr-plugin-extepg_${upstream_version}.orig.tar.gz"
+          git -c safe.directory="$PWD" archive --format=tar --prefix=vdr-plugin-extepg/ 5378d22f334136bbd8a85bd28a78af116f8f848a | gzip -n > "$orig"
+          tar -xzf "$orig" -C "$dir" --strip-components=1
+          cp -a debian "$dir/"
           chown -R pkgbuild:pkgbuild /home/pkgbuild
-          runuser -u pkgbuild -- bash -c 'cd "$1"; dpkg-buildpackage -us -uc -b' _ "$dir"
-          runuser -u pkgbuild -- bash -c 'cd "$1"; version=$(dpkg-parsechangelog -SVersion); version=${version%-*}; git -c safe.directory="$1" archive --format=tar 5378d22f334136bbd8a85bd28a78af116f8f848a | gzip -n > "../vdr-plugin-extepg_${version}.orig.tar.gz"; dpkg-buildpackage -S -us -uc -d' _ "$dir"
+          runuser -u pkgbuild -- bash -euo pipefail -c 'cd "$1"; dpkg-buildpackage -S -us -uc' _ "$dir"
+          runuser -u pkgbuild -- bash -euo pipefail -c 'cd /home/pkgbuild; dpkg-source -x "vdr-plugin-extepg_$1.dsc" rebuilt; cd rebuilt; dpkg-buildpackage -us -uc -b' _ "$version"
       - name: Verify binary package ABI and activation safety
         shell: bash
         run: |
