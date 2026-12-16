@@ -64,7 +64,10 @@ jobs:
           dpkg-deb --contents "$deb" | grep -F "libvdr-extepg.so.$abi"
           depends=$(dpkg-deb -f "$deb" Depends)
           printf '%s\n' "$depends"
-          printf '%s\n' "$depends" | grep -F "vdr-abi-$abi"
+          # The yaVDR Debian ABI package name differs from the plugin filename suffix.
+          printf '%s\n' "$depends" | grep -Eq '(^|, )vdr-abi-2\.8\.4-0yavdr(,|$)'
+          apt-cache show vdr | grep -E '^Provides:.*vdr-abi-2\.8\.4-0yavdr([, ]|$)'
+          apt-get -s install "$PWD/${deb#./}"
           if dpkg-deb --contents "$deb" | grep -q '/etc/vdr/conf.d/'; then exit 1; fi
           dpkg-deb -e "$deb" /tmp/extepg-control
           if grep -ER 'dh_vdrplugin_enable|vdrctl enable|/etc/vdr/conf.d/' /tmp/extepg-control; then exit 1; fi
