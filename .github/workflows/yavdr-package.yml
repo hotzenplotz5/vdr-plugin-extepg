@@ -40,22 +40,15 @@ jobs:
         run: |
           set -euxo pipefail
           useradd --create-home --shell /bin/bash pkgbuild
-          dir=/home/pkgbuild/vdr-plugin-extepg
-          mkdir -p "$dir"
-          version=$(dpkg-parsechangelog -SVersion)
-          upstream_version=${version%-*}
-          orig="/home/pkgbuild/vdr-plugin-extepg_${upstream_version}.orig.tar.gz"
-          git -c safe.directory="$PWD" archive --format=tar --prefix=vdr-plugin-extepg/ 5378d22f334136bbd8a85bd28a78af116f8f848a | gzip -n > "$orig"
-          tar -xzf "$orig" -C "$dir" --strip-components=1
-          cp -a debian "$dir/"
+          cp -a . /home/pkgbuild/checkout
           chown -R pkgbuild:pkgbuild /home/pkgbuild
-          runuser -u pkgbuild -- bash -euo pipefail -c 'cd "$1"; dpkg-buildpackage -S -us -uc' _ "$dir"
-          runuser -u pkgbuild -- bash -euo pipefail -c 'cd /home/pkgbuild; dpkg-source -x "vdr-plugin-extepg_$1.dsc" rebuilt; cd rebuilt; dpkg-buildpackage -us -uc -b' _ "$version"
+          runuser -u pkgbuild -- bash -euo pipefail -c 'cd /home/pkgbuild/checkout; packaging/yavdr/prepare-source.sh /home/pkgbuild/output'
+          runuser -u pkgbuild -- bash -euo pipefail -c 'cd /home/pkgbuild/output; version=$(cd vdr-plugin-extepg; dpkg-parsechangelog -SVersion); dpkg-source -x "vdr-plugin-extepg_$version.dsc" rebuilt; cd rebuilt; dpkg-buildpackage -us -uc -b'
       - name: Verify binary package ABI and activation safety
         shell: bash
         run: |
           set -euxo pipefail
-          cd /home/pkgbuild
+          cd /home/pkgbuild/output
           deb=$(find . -maxdepth 1 -name 'vdr-plugin-extepg_*.deb' -print -quit)
           test -n "$deb"
           dpkg-deb --info "$deb"
