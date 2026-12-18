@@ -2,7 +2,7 @@ Source: vdr-plugin-extepg
 Section: video
 Priority: optional
 Maintainer: hotzenplotz5 <582112+hotzenplotz5@users.noreply.github.com>
-Build-Depends: debhelper-compat (= 13), vdr-dev (>= 2.8.4), pkg-config, g++ (>= 14)
+Build-Depends: debhelper-compat (= 13), vdr-dev (>= 2.8.4), pkg-config, g++ (>= 14), zlib1g-dev
 Standards-Version: 4.7.2
 Rules-Requires-Root: no
 Homepage: https://github.com/Zabrimus/vdr-plugin-extepg

@@ -9,7 +9,7 @@ destination for this project.
 ## Prepare a candidate
 
 Use a clean Ubuntu resolute packaging VM with git, dpkg-dev, debhelper,
-the compiler and matching yaVDR vdr-dev installed. Do not use the
+the compiler, zlib1g-dev and matching yaVDR vdr-dev installed. Do not use the
 production VDR or root for builds. On the existing packaging branch:
 
     packaging/yavdr/prepare-source.sh /absolute/path/to/new-output-directory

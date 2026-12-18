@@ -10,7 +10,7 @@ if [[ $(id -u) == 0 ]]; then
     exit 2
 fi
 repo=$(git -C "$(dirname -- "$0")" rev-parse --show-toplevel)
-upstream=5378d22f334136bbd8a85bd28a78af116f8f848a
+upstream=fc627e00628dddaddffe365d04910ed20f3d1b41
 if [[ -n $(git -C "$repo" status --porcelain -- debian) ]]; then
     echo "Commit or discard changes to debian/ first." >&2
     exit 2
@@ -18,7 +18,7 @@ fi
 version=$(cd "$repo"; dpkg-parsechangelog -SVersion)
 distribution=$(cd "$repo"; dpkg-parsechangelog -SDistribution)
 [[ "$distribution" == resolute ]] || { echo "Expected resolute changelog" >&2; exit 2; }
-[[ "$version" == 0.0.1+git20261216.5378d22-* ]] || { echo "Version does not match pinned upstream" >&2; exit 2; }
+[[ "$version" == 0.0.1+git20261218.fc627e0-* ]] || { echo "Version does not match pinned upstream" >&2; exit 2; }
 mkdir -- "$1"
 out=$(realpath -- "$1")
 src="$out/vdr-plugin-extepg"

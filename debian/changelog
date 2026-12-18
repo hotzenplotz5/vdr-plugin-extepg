@@ -1,3 +1,10 @@
+vdr-plugin-extepg (0.0.1+git20261218.fc627e0-1~exp1) resolute; urgency=medium
+
+  * Synchronize upstream EPG queue, control-character fixes and gzip HTTP support.
+  * Add zlib development dependency and verify binary linkage.
+
+ -- hotzenplotz5 <582112+hotzenplotz5@users.noreply.github.com>  Fri, 18 Dec 2026 22:00:00 +0100
+
 vdr-plugin-extepg (0.0.1+git20261216.5378d22-1~exp1) resolute; urgency=medium
 
   * Experimental yaVDR packaging; no automatic plugin activation.

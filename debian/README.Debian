@@ -9,7 +9,7 @@ Build inside a clean resolute environment with the target yaVDR PPA
 configured, not on the production VDR. Verify apt-cache policy vdr-dev
 and the generated vdr:Depends ABI dependency. For a local binary build
 use dpkg-buildpackage -us -uc -b. For source upload, construct the
-matching orig tarball from upstream commit 5378d22f334136bbd8a85bd28a78af116f8f848a
+matching orig tarball from upstream commit fc627e00628dddaddffe365d04910ed20f3d1b41
 using git archive (preserve the thirdparty symlinks); run the
 source build and sign using the established PPA workflow.
 No network dependency downloads should be necessary for this plugin.
