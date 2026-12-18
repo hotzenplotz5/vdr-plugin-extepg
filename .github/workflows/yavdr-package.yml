@@ -1,0 +1,71 @@
+name: yaVDR package validation
+on:
+  push:
+    branches: ['work/extepg-0-yavdr-packaging']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: public.ecr.aws/lts/ubuntu:26.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install Git before checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build dependencies from target distribution and yaVDR PPA
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends software-properties-common ca-certificates
+          add-apt-repository -y ppa:seahawk1986-hotmail/vdr-2.8.4
+          apt-get update
+          apt-cache policy vdr-dev vdr
+          apt-get install -y --no-install-recommends build-essential debhelper pkg-config vdr-dev binutils zlib1g-dev
+          version=$(dpkg-query -W -f='${Version}' vdr-dev)
+          case "$version" in
+            2.8.4-*yavdr*) ;;
+            *) echo "Unexpected yaVDR vdr-dev version: $version"; exit 1 ;;
+          esac
+          pkg-config --variable=apiversion vdr
+          g++ --version
+      - name: Build source and binary as unprivileged user
+        shell: bash
+        run: |
+          set -euxo pipefail
+          useradd --create-home --shell /bin/bash pkgbuild
+          cp -a . /home/pkgbuild/checkout
+          chown -R pkgbuild:pkgbuild /home/pkgbuild
+          runuser -u pkgbuild -- bash -euo pipefail -c 'cd /home/pkgbuild/checkout; packaging/yavdr/prepare-source.sh /home/pkgbuild/output'
+          runuser -u pkgbuild -- bash -euo pipefail -c 'cd /home/pkgbuild/output; version=$(cd vdr-plugin-extepg; dpkg-parsechangelog -SVersion); dpkg-source -x "vdr-plugin-extepg_$version.dsc" rebuilt; cd rebuilt; dpkg-buildpackage -us -uc -b'
+      - name: Verify binary package ABI and activation safety
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd /home/pkgbuild/output
+          deb=$(find . -maxdepth 1 -name 'vdr-plugin-extepg_*.deb' -print -quit)
+          test -n "$deb"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          abi=$(pkg-config --variable=apiversion vdr)
+          dpkg-deb --contents "$deb" | grep -F "libvdr-extepg.so.$abi"
+          depends=$(dpkg-deb -f "$deb" Depends)
+          printf '%s\n' "$depends"
+          # The yaVDR Debian ABI package name differs from the plugin filename suffix.
+          printf '%s\n' "$depends" | grep -Eq '(^|, )vdr-abi-2\.8\.4-0yavdr(,|$)'
+          apt-cache show vdr | grep -E '^Provides:.*vdr-abi-2\.8\.4-0yavdr([, ]|$)'
+          apt-get -s install "$PWD/${deb#./}"
+          if dpkg-deb --contents "$deb" | grep -q '/etc/vdr/conf.d/'; then exit 1; fi
+          dpkg-deb -e "$deb" /tmp/extepg-control
+          if grep -ER 'dh_vdrplugin_enable|vdrctl enable|/etc/vdr/conf.d/' /tmp/extepg-control; then exit 1; fi
+          dpkg-deb -x "$deb" /tmp/extepg-pkg
+          readelf -h /tmp/extepg-pkg/usr/lib/vdr/plugins/libvdr-extepg.so."$abi"
+          readelf -d /tmp/extepg-pkg/usr/lib/vdr/plugins/libvdr-extepg.so."$abi" | tee /tmp/extepg-dynamic
+          grep -F "libz.so.1" /tmp/extepg-dynamic
+          printf '%s\n' "$depends" | grep -E '(^|, )zlib1g([[:space:]]|,|$)'

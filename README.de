@@ -24,6 +24,7 @@ Voraussetzungen:
 - C++23-Compiler (der Code verwendet std::format, std::chrono::current_zone und std::erase_if)
 - Der externe extepg-Server, über HTTP erreichbar
 - Die mitgelieferten Bibliotheken in thirdparty/ (glaze 9.1.0 für JSON und HTTP)
+- zlib (Entwicklungspaket, z. B. zlib1g-dev) zum Entpacken des gzip-komprimierten EPG-Caches
 - extepg-server (siehe https://github.com/Zabrimus/extepg-server)
 
 Bauen und Installation:
@@ -82,7 +83,7 @@ Die Clients sind recht bescheiden und lesen immer nur das aktuelle EPG vom Serve
 
 Als Alternative für die Clients gibt es noch eine Möglichkeit:
 Man holt sich vor jedem VDR Start das aktuelle EPG und speichert es in der VDR epg.data. Z.B. mit
-```curl http://server:port/getallepg -o /storage/.cache/vdr/epg.data```
+```curl http://server:port/extepg/getallepg -o /storage/.cache/vdr/epg.data```
 Die aktuellen EPG Daten werden regelmäßig aktualisiert und der Transfer geht ziemlich schnell vonstatten.
 
 Architektur:

@@ -19,6 +19,12 @@
 #include "vdr/tools.h"
 #include "vdr/epg.h"
 
+// JSON-Ausgabe: Steuerzeichen ohne eigene Escape-Sequenz als \u00XX schreiben. Ohne diese Option
+// schreibt glaze sie als zwei NUL-Bytes, das ergibt ungültiges JSON und der Server lehnt es ab.
+struct write_opts : glz::opts {
+    bool escape_control_characters = true;
+};
+
 typedef struct TimerUpdateData {
     std::string f1;
     std::string f2;
@@ -145,6 +151,7 @@ private:
         std::string json;
         std::size_t hash{0};
         time_t endTime{0};
+        std::uint64_t seq{0}; // Reihenfolge beim Einreihen, siehe PendingDrop::seq
     };
 
     struct PendingDrop {
@@ -154,6 +161,10 @@ private:
         time_t segmentEnd{0};
         uchar tableId{0};
         uchar version{0};
+        // Ein DropOutdated darf erst gesendet werden, wenn alle vorher eingereihten Events gesendet sind
+        // (VDR meldet zuerst die Events eines Segments und danach DropOutdated). Sonst löscht der Server die
+        // Zeilen der alten Version, und die noch wartenden Events werden danach neu eingefügt statt geändert.
+        std::uint64_t seq{0};
     };
 
     bool SendDropOutdated(const PendingDrop& drop);
@@ -168,6 +179,7 @@ private:
     std::deque<std::string> dropQueue; // keys (channelId.segmentStart.tableId) in insertion order
     std::unordered_map<std::string, PendingDrop> dropPending; // key -> latest drop request
     std::unordered_map<std::string, SentEpg> epgSent; // key -> hash and end time of last successfully sent JSON
+    std::uint64_t nextQueueSeq{0}; // gemeinsamer Zähler für PendingEpg::seq und PendingDrop::seq
     std::mutex epgQueueMutex;
     std::condition_variable epgQueueCv;
     std::thread epgWorker;
@@ -182,6 +194,10 @@ private:
         const std::expected<glz::response, std::error_code>& response);
 
     static constexpr std::chrono::seconds CacheFetchTimeout{120};
+    // Höchstgröße einer Antwort des Servers und einer Anfrage an den lokalen HTTP-Server. glaze erlaubt sonst nur
+    // 100 MB; der EPG-Cache (getepgcache) und die EPG-Nachlieferung (triggerpost epgupdate) haben bei vielen Kanälen
+    // schon rund 80 MB.
+    static constexpr std::size_t MaxBodySize = 512 * 1024 * 1024;
 
     std::unique_ptr<glz::http_client> cacheClient;
     std::thread cacheReloadThread;

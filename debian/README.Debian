@@ -1,0 +1,36 @@
+EXTEPG.0 — experimental yaVDR packaging
+=======================================
+
+Target: Ubuntu resolute with VDR 2.8.4 from the matching yaVDR PPA.
+This is not a validated production package. The package deliberately
+does not install an active VDR configuration or enable the plugin.
+
+Build inside a clean resolute environment with the target yaVDR PPA
+configured, not on the production VDR. Verify apt-cache policy vdr-dev
+and the generated vdr:Depends ABI dependency. For a local binary build
+use dpkg-buildpackage -us -uc -b. For source upload, construct the
+matching orig tarball from upstream commit fc627e00628dddaddffe365d04910ed20f3d1b41
+using git archive (preserve the thirdparty symlinks); run the
+source build and sign using the established PPA workflow.
+No network dependency downloads should be necessary for this plugin.
+
+The example in /usr/share/doc/vdr-plugin-extepg/examples/ is not active.
+The advertised callback host is not a bind restriction; the upstream
+callback listener must be protected by the test host firewall. Keep the
+unauthenticated server and callback out of untrusted networks.
+Use an unused server and callback port and a test VDR identity.
+
+Acceptance gates:
+- Build against the exact yaVDR ABI and check package contents/dependencies.
+- Install without enabling; VDR must continue working unchanged.
+- Back up test EPG, timer and VDR configuration; isolate recordings.
+- Configure extepg without timer synchronization initially.
+- Disable external EPG imports and episode writes in tvscraper; verify
+  artwork and service latency; retain existing performance patches.
+- Test DVB and XMLTV event IDs, VPS fields/signaling, episode formatting
+  and epgsearch compatibility.
+- Test timer synchronization separately with a single search timer owner,
+  dry-run first; verify update/delete, server outage and rollback.
+- Audit bundled third-party licenses before public upload.
+
+No upstream code changes in this packaging commit.

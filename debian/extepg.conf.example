@@ -1,0 +1,9 @@
+# Example only. Never symlink into /etc/vdr/conf.d before the server,
+# the callback firewall and a valid VDR SVDRPHostName are configured.
+[extepg]
+--serverUrl=http://127.0.0.1:8080
+--localServerHost=127.0.0.1
+--localServerPort=8090
+--channel
+--epg
+# Enable --timer only during the separate timer synchronization test.
